@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IDX Dividend Screener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Epilogue:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0a0e14;--ink2:#111820;--ink3:#18222e;--ink4:#1f2d3d;
+  --wire:#243040;--wire2:#2e3f55;
+  --fog:#5a7a99;--mist:#8aa4bc;--cloud:#b8cedd;--snow:#e8f0f8;
+  --teal:#00c9a7;--teal2:#00a688;--teal-dim:rgba(0,201,167,.12);
+  --gold:#f5a623;--gold-dim:rgba(245,166,35,.1);
+  --green:#2dd06e;--green-dim:rgba(45,208,110,.09);
+  --red:#ff4d4d;--red-dim:rgba(255,77,77,.09);
+  --amber:#ffb347;--amber-dim:rgba(255,179,71,.09);
+  --h:'Epilogue',sans-serif;--m:'IBM Plex Mono',monospace;
+}
+html{font-size:15px;scroll-behavior:smooth}
+body{background:var(--ink);color:var(--snow);font-family:var(--m);min-height:100vh;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(0,201,167,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,201,167,.025) 1px,transparent 1px);
+  background-size:48px 48px;}
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:300px 1fr;grid-template-rows:56px 1fr;min-height:100vh}
+/* topbar */
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid var(--wire);background:rgba(10,14,20,.92);backdrop-filter:blur(16px);position:sticky;top:0;z-index:200}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:32px;height:32px;background:linear-gradient(135deg,var(--teal),#0090ff);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--h);font-size:14px;font-weight:900;color:#fff;box-shadow:0 0 16px rgba(0,201,167,.35);flex-shrink:0}
+.brand-name{font-family:var(--h);font-size:.95rem;font-weight:800;letter-spacing:-.01em}
+.brand-name em{color:var(--teal);font-style:normal}
+.topbar-r{display:flex;align-items:center;gap:10px}
+.tag{font-size:.63rem;padding:4px 10px;border-radius:12px;border:1px solid var(--wire2);color:var(--mist);letter-spacing:.05em}
+.tag b{color:var(--gold)}
+.tag.live{border-color:rgba(0,201,167,.25);color:var(--teal);font-size:.6rem}
+.tag.live::before{content:'● ';font-size:.5rem}
+/* sidebar */
+.sidebar{grid-column:1;background:var(--ink2);border-right:1px solid var(--wire);padding:22px 18px;overflow-y:auto;height:calc(100vh - 56px);position:sticky;top:56px;display:flex;flex-direction:column;gap:22px}
+.slab{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fog);margin-bottom:9px;font-weight:500}
+.search-wrap{position:relative}
+.ticker-in{width:100%;background:var(--ink3);border:1px solid var(--wire2);border-radius:10px;padding:11px 14px 11px 38px;color:var(--snow);font-family:var(--m);font-size:.88rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;outline:none;transition:border-color .2s,box-shadow .2s}
+.ticker-in::placeholder{text-transform:none;font-weight:300;letter-spacing:0;color:var(--fog);font-size:.76rem}
+.ticker-in:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim)}
+.s-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--fog);font-size:14px;pointer-events:none}
+.btn-run{width:100%;margin-top:8px;padding:12px;background:linear-gradient(135deg,var(--teal),#009de8);border:none;border-radius:10px;color:var(--ink);font-family:var(--h);font-size:.83rem;font-weight:800;letter-spacing:.03em;cursor:pointer;transition:transform .15s,box-shadow .15s,opacity .15s}
+.btn-run:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,201,167,.3)}
+.btn-run:active{transform:none}
+.btn-run:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pick{padding:8px 8px 7px;background:var(--ink3);border:1px solid var(--wire);border-radius:8px;cursor:pointer;transition:all .15s;text-align:center}
+.pick:hover{border-color:var(--teal);background:var(--teal-dim)}
+.pick-c{font-size:.73rem;font-weight:600;letter-spacing:.06em;color:var(--cloud)}
+.pick-n{font-size:.57rem;color:var(--fog);margin-top:2px;font-weight:300}
+.hist-list{display:flex;flex-direction:column;gap:4px}
+.hist-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:8px;background:var(--ink3);border:1px solid transparent;cursor:pointer;transition:border-color .15s}
+.hist-row:hover{border-color:var(--wire2)}
+.hist-t{font-size:.76rem;font-weight:600;letter-spacing:.06em}
+.hb{font-size:.6rem;padding:2px 8px;border-radius:10px;font-weight:500}
+.hb-hi{background:var(--green-dim);color:var(--green)}
+.hb-md{background:var(--amber-dim);color:var(--amber)}
+.hb-lo{background:var(--red-dim);color:var(--red)}
+.data-note{margin-top:auto;padding:11px;background:var(--ink3);border:1px solid var(--wire);border-radius:10px;font-size:.6rem;color:var(--fog);line-height:1.65}
+.data-note a{color:var(--teal);text-decoration:none}
+.data-note a:hover{text-decoration:underline}
+/* main */
+.main{grid-column:2;padding:30px 34px;overflow-y:auto;height:calc(100vh - 56px)}
+/* empty */
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:.55}
+.empty-g{font-size:54px;filter:grayscale(1) brightness(.6)}
+.empty-h{font-family:var(--h);font-size:1.25rem;font-weight:800;color:var(--cloud)}
+.empty-p{font-size:.72rem;color:var(--mist);text-align:center;max-width:320px;line-height:1.75}
+/* loader */
+.loader{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.loader.on{display:flex}
+.spin{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--wire2);border-top-color:var(--teal);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.l-tick{font-family:var(--h);font-size:2rem;font-weight:900;letter-spacing:.08em;color:var(--teal)}
+.l-msg{font-size:.7rem;color:var(--fog);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+/* error */
+.err-box{display:none;background:var(--red-dim);border:1px solid rgba(255,77,77,.2);border-radius:12px;padding:20px 22px;margin:20px 0}
+.err-box.on{display:block}
+.err-t{color:var(--red);font-weight:600;margin-bottom:8px;font-size:.83rem}
+.err-b{font-size:.72rem;color:var(--mist);line-height:1.7;white-space:pre-wrap}
+/* result */
+.result{display:none}
+.result.on{display:block}
+/* hero */
+.hero{display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--wire)}
+.hero-t{font-family:var(--h);font-size:2.8rem;font-weight:900;letter-spacing:-.03em;line-height:1;background:linear-gradient(120deg,#fff 0%,var(--teal) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-n{font-size:.8rem;color:var(--mist);font-weight:300;margin-top:6px}
+.hero-s{font-size:.63rem;color:var(--fog);margin-top:4px;letter-spacing:.05em}
+.hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.hero-p{font-family:var(--h);font-size:1.8rem;font-weight:800;color:var(--snow)}
+.hero-c{font-size:.72rem;padding:3px 11px;border-radius:12px}
+.pos{background:var(--green-dim);color:var(--green)}.neg{background:var(--red-dim);color:var(--red)}.neu{background:var(--wire);color:var(--mist)}
+.hero-m{font-size:.6rem;color:var(--fog);margin-top:2px}
+/* score banner */
+.sc-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--ink2);border:1px solid var(--wire2);border-radius:14px;padding:18px 22px;margin-bottom:22px}
+.sc-l{display:flex;align-items:center;gap:16px}
+.sc-ring{width:70px;height:70px;border-radius:50%;border:3px solid var(--wire);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;transition:border-color .3s}
+.sc-ring .n{font-family:var(--h);font-size:1.45rem;font-weight:900;line-height:1}
+.sc-ring .d{font-size:.56rem;color:var(--fog)}
+.sc-lbl{font-family:var(--h);font-size:1rem;font-weight:800;line-height:1.2}
+.sc-sub{font-size:.68rem;color:var(--mist);margin-top:4px;line-height:1.5;max-width:320px}
+.sc-stats{display:flex;gap:16px}
+.sc-st{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sc-st .v{font-family:var(--h);font-size:1.25rem;font-weight:800}
+.sc-st .l{font-size:.57rem;color:var(--fog);letter-spacing:.08em;text-transform:uppercase}
+/* tabs */
+.tabs{display:flex;gap:4px;margin-bottom:20px;overflow-x:auto;padding-bottom:2px}
+.tabs::-webkit-scrollbar{height:2px}.tabs::-webkit-scrollbar-track{background:var(--wire)}.tabs::-webkit-scrollbar-thumb{background:var(--teal)}
+.tab{padding:7px 15px;border-radius:7px;border:1px solid var(--wire);background:transparent;color:var(--fog);font-family:var(--m);font-size:.66rem;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab:hover{border-color:var(--wire2);color:var(--cloud)}
+.tab.on{background:var(--teal);border-color:var(--teal);color:var(--ink)}
+/* sections */
+.sec{display:none}.sec.on{display:block}
+.sec-title{font-family:var(--h);font-size:.88rem;font-weight:800;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid var(--wire);display:flex;align-items:center;gap:8px}
+.sec-ico{width:24px;height:24px;background:var(--ink3);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+/* metric grid + card */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:9px;margin-bottom:18px}
+.mc{background:var(--ink2);border:1px solid var(--wire);border-radius:12px;padding:14px;position:relative;overflow:hidden;animation:cardIn .26s ease both;transition:border-color .2s}
+.mc:hover{border-color:var(--wire2)}
+.mc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.mc.ideal::before{background:var(--teal)}.mc.pass::before{background:var(--green)}.mc.warn::before{background:var(--amber)}.mc.avoid::before{background:var(--red)}.mc.na::before{background:var(--fog)}
+@keyframes cardIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.mc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px}
+.mc-name{font-size:.65rem;color:var(--fog);line-height:1.45;max-width:175px}
+.badge{font-size:.56rem;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.08em;text-transform:uppercase;flex-shrink:0}
+.b-ideal{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(0,201,167,.2)}
+.b-pass{background:var(--green-dim);color:var(--green);border:1px solid rgba(45,208,110,.2)}
+.b-warn{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(255,179,71,.2)}
+.b-avoid{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,77,.2)}
+.b-na{background:transparent;color:var(--fog);border:1px solid var(--wire)}
+.mc-val{font-family:var(--h);font-size:1.5rem;font-weight:800;line-height:1;margin-bottom:8px}
+.mc-val.ideal{color:var(--teal)}.mc-val.pass{color:var(--green)}.mc-val.warn{color:var(--amber)}.mc-val.avoid{color:var(--red)}.mc-val.na{color:var(--fog)}
+.pills{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+.pill{font-size:.59rem;padding:2px 7px;border-radius:5px;display:flex;align-items:center;gap:4px}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.p-min{background:rgba(45,208,110,.06);color:var(--green)}.p-min .dot{background:var(--green)}
+.p-ideal{background:rgba(0,201,167,.06);color:var(--teal)}.p-ideal .dot{background:var(--teal)}
+.p-avoid{background:rgba(255,77,77,.06);color:var(--red)}.p-avoid .dot{background:var(--red)}
+.mc-note{font-size:.61rem;color:var(--fog);line-height:1.6;padding-top:8px;border-top:1px solid var(--wire);margin-top:5px}
+/* footer */
+.res-foot{margin-top:26px;padding-top:16px;border-top:1px solid var(--wire);display:flex;align-items:center;justify-content:space-between;font-size:.62rem;color:var(--fog)}
+.foot-links{display:flex;gap:10px}
+.foot-links a{color:var(--teal);text-decoration:none;opacity:.75;transition:opacity .2s}
+.foot-links a:hover{opacity:1}
+.disclaimer{margin-top:11px;padding:10px 14px;background:var(--ink3);border-radius:8px;border:1px solid var(--wire);font-size:.6rem;color:var(--fog);line-height:1.65}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.sidebar{height:auto;position:relative;top:0;border-right:none;border-bottom:1px solid var(--wire)}.main{height:auto;grid-column:1}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">Σ</div>
+    <div class="brand-name">IDX <em>Dividend</em> Screener</div>
+  </div>
+  <div class="topbar-r">
+    <div class="tag">BI Rate: <b id="biTag">5.75%</b></div>
+    <div class="tag live">Yahoo Finance · No API key needed</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div>
+    <div class="slab">Screen a Ticker</div>
+    <div class="search-wrap">
+      <span class="s-ico">⌕</span>
+      <input id="inp" class="ticker-in" placeholder="e.g. BBCA, TLKM, UNVR…" maxlength="6" onkeydown="if(event.key==='Enter')run()"/>
+    </div>
+    <button class="btn-run" id="runBtn" onclick="run()">▶  Run Screening</button>
+  </div>
+  <div>
+    <div class="slab">Popular IDX Dividend Stocks</div>
+    <div class="picks">
+      <div class="pick" onclick="qs('BBCA')"><div class="pick-c">BBCA</div><div class="pick-n">BCA</div></div>
+      <div class="pick" onclick="qs('BBRI')"><div class="pick-c">BBRI</div><div class="pick-n">BRI</div></div>
+      <div class="pick" onclick="qs('TLKM')"><div class="pick-c">TLKM</div><div class="pick-n">Telkom</div></div>
+      <div class="pick" onclick="qs('UNVR')"><div class="pick-c">UNVR</div><div class="pick-n">Unilever</div></div>
+      <div class="pick" onclick="qs('BMRI')"><div class="pick-c">BMRI</div><div class="pick-n">Mandiri</div></div>
+      <div class="pick" onclick="qs('ASII')"><div class="pick-c">ASII</div><div class="pick-n">Astra Int'l</div></div>
+      <div class="pick" onclick="qs('ICBP')"><div class="pick-c">ICBP</div><div class="pick-n">Indofood CBP</div></div>
+      <div class="pick" onclick="qs('PTBA')"><div class="pick-c">PTBA</div><div class="pick-n">Bukit Asam</div></div>
+      <div class="pick" onclick="qs('ADRO')"><div class="pick-c">ADRO</div><div class="pick-n">Adaro</div></div>
+      <div class="pick" onclick="qs('AALI')"><div class="pick-c">AALI</div><div class="pick-n">Astra Agro</div></div>
+    </div>
+  </div>
+  <div id="histSec" style="display:none">
+    <div class="slab">Recent Screenings</div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+  <div class="data-note">
+    Data from <a href="https://finance.yahoo.com" target="_blank">Yahoo Finance</a> (.JK tickers)
+    via public API — <strong>no API key, no account needed</strong>.<br><br>
+    Primary IDX sources:<br>
+    <a href="https://www.idx.co.id" target="_blank">idx.co.id</a> ·
+    <a href="https://www.rtiinfokom.com" target="_blank">RTI Business</a> ·
+    <a href="https://ojk.go.id" target="_blank">ojk.go.id</a>
+  </div>
+</aside>
+
+<main class="main" id="main">
+  <div class="empty" id="emp">
+    <div class="empty-g">📊</div>
+    <div class="empty-h">Pick a ticker to screen</div>
+    <div class="empty-p">Enter any IDX stock code or tap a quick-pick. All 25+ dividend criteria are evaluated using historical financial data from Yahoo Finance — completely free, zero setup.</div>
+  </div>
+  <div class="loader" id="ldr">
+    <div class="spin"></div>
+    <div class="l-tick" id="lTick">BBCA</div>
+    <div class="l-msg" id="lMsg">Fetching from Yahoo Finance…</div>
+  </div>
+  <div class="err-box" id="errBox">
+    <div class="err-t" id="errT">Error</div>
+    <div class="err-b" id="errB"></div>
+  </div>
+  <div class="result" id="res">
+    <div class="hero">
+      <div>
+        <div class="hero-t" id="rTick">BBCA</div>
+        <div class="hero-n" id="rName">Bank Central Asia Tbk</div>
+        <div class="hero-s" id="rSec">Financials · Banking</div>
+      </div>
+      <div class="hero-r">
+        <div class="hero-p" id="rPrice">IDR 10,250</div>
+        <div class="hero-c" id="rChg">+1.5%</div>
+        <div class="hero-m" id="rMcap"></div>
+      </div>
+    </div>
+    <div class="sc-bar">
+      <div class="sc-l">
+        <div class="sc-ring" id="scRing"><span class="n" id="scN">—</span><span class="d">/10</span></div>
+        <div><div class="sc-lbl" id="scLbl">—</div><div class="sc-sub" id="scSub">—</div></div>
+      </div>
+      <div class="sc-stats">
+        <div class="sc-st"><span class="v" id="cI" style="color:var(--teal)">—</span><span class="l">Ideal</span></div>
+        <div class="sc-st"><span class="v" id="cP" style="color:var(--green)">—</span><span class="l">Pass</span></div>
+        <div class="sc-st"><span class="v" id="cW" style="color:var(--amber)">—</span><span class="l">Caution</span></div>
+        <div class="sc-st"><span class="v" id="cA" style="color:var(--red)">—</span><span class="l">Avoid</span></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab on"  onclick="showSec('Div')">💰 Dividend</button>
+      <button class="tab"     onclick="showSec('Prof')">📈 Profitability</button>
+      <button class="tab"     onclick="showSec('Bal')">🏦 Balance Sheet</button>
+      <button class="tab"     onclick="showSec('Cf')">💧 Cash Flow</button>
+      <button class="tab"     onclick="showSec('Val')">🏷 Valuation</button>
+      <button class="tab"     onclick="showSec('Safe')">🛡 Safety Score</button>
+    </div>
+    <div id="secDiv"  class="sec on"><div class="sec-title"><span class="sec-ico">💰</span>Dividend Yield &amp; Income</div><div class="mgrid" id="gDiv"></div></div>
+    <div id="secProf" class="sec"><div class="sec-title"><span class="sec-ico">📈</span>Profitability</div><div class="mgrid" id="gProf"></div></div>
+    <div id="secBal"  class="sec"><div class="sec-title"><span class="sec-ico">🏦</span>Balance Sheet</div><div class="mgrid" id="gBal"></div></div>
+    <div id="secCf"   class="sec"><div class="sec-title"><span class="sec-ico">💧</span>Cash Flow</div><div class="mgrid" id="gCf"></div></div>
+    <div id="secVal"  class="sec"><div class="sec-title"><span class="sec-ico">🏷</span>Valuation</div><div class="mgrid" id="gVal"></div></div>
+    <div id="secSafe" class="sec"><div class="sec-title"><span class="sec-ico">🛡</span>Safety Score Detail</div><div class="mgrid" id="gSafe"></div></div>
+    <div class="res-foot">
+      <span>Source: <strong style="color:var(--cloud)">Yahoo Finance</strong> (.JK) historical data</span>
+      <div class="foot-links">
+        <a href="https://www.idx.co.id" target="_blank">IDX ↗</a>
+        <a href="https://www.rtiinfokom.com" target="_blank">RTI ↗</a>
+        <a href="https://finance.yahoo.com" target="_blank">Yahoo Finance ↗</a>
+      </div>
+    </div>
+    <div class="disclaimer">⚠ Educational purposes only. Not financial advice. Always verify with IDX primary disclosures and the company's Laporan Tahunan (Annual Report).</div>
+  </div>
+</main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════════════════
+const BI_RATE = 5.75;
+
+// Two CORS proxies — try first, fall back to second
+const PROXIES = [
+  url => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+];
+const YF = 'https://query2.finance.yahoo.com';
+
+// ══════════════════════════════════════════════════════════════════════
+//  THRESHOLDS
+// ══════════════════════════════════════════════════════════════════════
+const T = {
+  // DIVIDEND
+  div_yield:{name:'Dividend Yield',sec:'Div',
+    pills:[{t:'Min ≥3.5%',c:'min'},{t:'Ideal 4–8%',c:'ideal'},{t:'Avoid >12%',c:'avoid'}],
+    fmt:v=>`${v.toFixed(2)}%`,
+    note:`BI Rate is currently ${BI_RATE}%. Target at least +2% premium above BI Rate.`,
+    eval(v){if(v==null)return'na';if(v>12)return'avoid';if(v>=4&&v<=8)return'ideal';if(v>=3.5)return'pass';return'avoid';}},
+  bi_spread:{name:'Yield vs BI Rate Spread',sec:'Div',
+    pills:[{t:'Min ≥+1.5%',c:'min'},{t:'Ideal +2–4%',c:'ideal'},{t:'Avoid negative',c:'avoid'}],
+    fmt:v=>`${v>=0?'+':''}${v.toFixed(2)}%`,
+    note:'Dividend yield minus BI 7-Day Repo Rate. Positive spread = income premium over risk-free.',
+    eval(v){if(v==null)return'na';if(v>=2&&v<=4)return'ideal';if(v>=1.5)return'pass';if(v>=0)return'warn';return'avoid';}},
+  payout:{name:'Payout Ratio',sec:'Div',
+    pills:[{t:'Min ≥20%',c:'min'},{t:'Ideal 30–65%',c:'ideal'},{t:'Avoid >85%',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}%`,
+    note:'BUMN stocks mandated ≥30% by government policy. Above 85% is unsustainable long-term.',
+    eval(v){if(v==null)return'na';if(v>90)return'avoid';if(v>=30&&v<=65)return'ideal';if(v>=20&&v<=80)return'pass';if(v<20)return'warn';return'avoid';}},
+  div5y:{name:'5-Year Avg Dividend Yield',sec:'Div',
+    pills:[{t:'Ideal ≥4%',c:'ideal'},{t:'Min ≥2%',c:'min'}],
+    fmt:v=>`${v.toFixed(2)}%`,
+    note:'Average annual yield over 5 years. Smooths out one-off special dividends from cyclical stocks.',
+    eval(v){if(v==null)return'na';if(v>=4)return'ideal';if(v>=2.5)return'pass';if(v>=1.5)return'warn';return'avoid';}},
+  // PROFITABILITY
+  roe:{name:'Return on Equity (ROE)',sec:'Prof',
+    pills:[{t:'Min ≥10%',c:'min'},{t:'Ideal ≥15%',c:'ideal'},{t:'Avoid <8%',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}%`,
+    note:"Measures management's efficiency generating profit from shareholders' capital.",
+    eval(v){if(v==null)return'na';if(v>=15)return'ideal';if(v>=10)return'pass';if(v>=8)return'warn';return'avoid';}},
+  roa:{name:'Return on Assets (ROA)',sec:'Prof',
+    pills:[{t:'Min ≥5%',c:'min'},{t:'Ideal ≥8%',c:'ideal'},{t:'Avoid <3%',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}%`,
+    note:'For banks, ROA >1.5% is strong (different leverage structure). Compare within sector.',
+    eval(v){if(v==null)return'na';if(v>=8)return'ideal';if(v>=5)return'pass';if(v>=3)return'warn';return'avoid';}},
+  npm:{name:'Net Profit Margin',sec:'Prof',
+    pills:[{t:'Min ≥10%',c:'min'},{t:'Ideal ≥18%',c:'ideal'},{t:'Avoid <5%',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}%`,
+    note:'Declining margin trend over 3 years is a significant warning signal.',
+    eval(v){if(v==null)return'na';if(v>=18)return'ideal';if(v>=10)return'pass';if(v>=5)return'warn';return'avoid';}},
+  gpm:{name:'Gross Profit Margin',sec:'Prof',
+    pills:[{t:'Min ≥25%',c:'min'},{t:'Ideal ≥35%',c:'ideal'}],
+    fmt:v=>`${v.toFixed(1)}%`,
+    note:'Declining gross margin YoY signals pricing power erosion or rising input costs.',
+    eval(v){if(v==null)return'na';if(v>=35)return'ideal';if(v>=25)return'pass';if(v>=15)return'warn';return'avoid';}},
+  eps_g:{name:'EPS Growth (YoY)',sec:'Prof',
+    pills:[{t:'Min ≥5%',c:'min'},{t:'Ideal ≥10%',c:'ideal'},{t:'Avoid <0%',c:'avoid'}],
+    fmt:v=>`${v>=0?'+':''}${v.toFixed(1)}%`,
+    note:'Consistent EPS growth sustains long-term dividend payment capacity.',
+    eval(v){if(v==null)return'na';if(v>=10)return'ideal';if(v>=5)return'pass';if(v>=0)return'warn';return'avoid';}},
+  rev_g:{name:'Revenue Growth (YoY)',sec:'Prof',
+    pills:[{t:'Min ≥5%',c:'min'},{t:'Ideal ≥10%',c:'ideal'}],
+    fmt:v=>`${v>=0?'+':''}${v.toFixed(1)}%`,
+    note:'Top-line growth is the foundation that supports future dividend increases.',
+    eval(v){if(v==null)return'na';if(v>=10)return'ideal';if(v>=5)return'pass';if(v>=0)return'warn';return'avoid';}},
+  // BALANCE SHEET
+  de:{name:'Debt-to-Equity Ratio',sec:'Bal',
+    pills:[{t:'Ideal ≤0.8×',c:'ideal'},{t:'Max ≤1.5×',c:'min'},{t:'Avoid >2.5×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(2)}×`,
+    note:'Banks & infrastructure have structurally higher D/E — always compare within sector.',
+    eval(v){if(v==null)return'na';if(v<=0.8)return'ideal';if(v<=1.5)return'pass';if(v<=2.5)return'warn';return'avoid';}},
+  curr:{name:'Current Ratio',sec:'Bal',
+    pills:[{t:'Min ≥1.3×',c:'min'},{t:'Ideal ≥1.8×',c:'ideal'},{t:'Avoid <1.0×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(2)}×`,
+    note:'Below 1.0× signals potential short-term solvency risk — a direct threat to dividends.',
+    eval(v){if(v==null)return'na';if(v>=1.8)return'ideal';if(v>=1.3)return'pass';if(v>=1.0)return'warn';return'avoid';}},
+  int_cov:{name:'Interest Coverage (EBIT/Interest)',sec:'Bal',
+    pills:[{t:'Min ≥3×',c:'min'},{t:'Ideal ≥5×',c:'ideal'},{t:'Avoid <2×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}×`,
+    note:'Below 2× means dividends are directly at risk if earnings drop even modestly.',
+    eval(v){if(v==null)return'na';if(v>=5)return'ideal';if(v>=3)return'pass';if(v>=2)return'warn';return'avoid';}},
+  d_ebitda:{name:'Total Debt / EBITDA',sec:'Bal',
+    pills:[{t:'Ideal ≤1.5×',c:'ideal'},{t:'Max ≤3.0×',c:'min'},{t:'Avoid >4×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(2)}×`,
+    note:'>4× indicates an overleveraged balance sheet; dividend sustainability is highly at risk.',
+    eval(v){if(v==null)return'na';if(v<=1.5)return'ideal';if(v<=3.0)return'pass';if(v<=4.0)return'warn';return'avoid';}},
+  // CASH FLOW
+  fcf_y:{name:'Free Cash Flow Yield',sec:'Cf',
+    pills:[{t:'Min ≥3%',c:'min'},{t:'Ideal ≥5%',c:'ideal'}],
+    fmt:v=>`${v.toFixed(2)}%`,
+    note:'FCF yield should ideally exceed dividend yield — confirms dividends are fully cash-funded.',
+    eval(v){if(v==null)return'na';if(v>=5)return'ideal';if(v>=3)return'pass';if(v>=1)return'warn';return'avoid';}},
+  ocf_ni:{name:'Operating CF / Net Income',sec:'Cf',
+    pills:[{t:'Min ≥0.85×',c:'min'},{t:'Ideal ≥1.0×',c:'ideal'},{t:'Avoid <0.7×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(2)}×`,
+    note:'Ratio <0.7× suggests earnings may be low quality, accrual-heavy, or manipulated.',
+    eval(v){if(v==null)return'na';if(v>=1.0)return'ideal';if(v>=0.85)return'pass';if(v>=0.7)return'warn';return'avoid';}},
+  capex_r:{name:'CapEx / Revenue',sec:'Cf',
+    pills:[{t:'Ideal ≤10%',c:'ideal'},{t:'Caution >18%',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}%`,
+    note:'High CapEx sectors (telecom, utilities) may still be fine if FCF remains strong.',
+    eval(v){if(v==null)return'na';if(v<=10)return'ideal';if(v<=18)return'pass';if(v<=25)return'warn';return'avoid';}},
+  // VALUATION
+  pe:{name:'Price-to-Earnings (P/E)',sec:'Val',
+    pills:[{t:'Ideal ≤12×',c:'ideal'},{t:'Max ≤20×',c:'min'},{t:'Avoid >28×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}×`,
+    note:'Banks avg 8–12×; Consumer Staples 18–25×. Always compare P/E vs sector peers.',
+    eval(v){if(v==null||v<=0)return'na';if(v>28)return'avoid';if(v<=12)return'ideal';if(v<=20)return'pass';return'warn';}},
+  pb:{name:'Price-to-Book (P/B)',sec:'Val',
+    pills:[{t:'Ideal ≤1.8×',c:'ideal'},{t:'Max ≤3×',c:'min'},{t:'Avoid >4.5×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(2)}×`,
+    note:'Banks primarily valued on P/B. P/B >4.5× is a red flag for income investors.',
+    eval(v){if(v==null||v<=0)return'na';if(v<=1.8)return'ideal';if(v<=3.0)return'pass';if(v<=4.5)return'warn';return'avoid';}},
+  ps:{name:'Price-to-Sales (P/S)',sec:'Val',
+    pills:[{t:'Ideal ≤1.5×',c:'ideal'},{t:'Max ≤3×',c:'min'}],
+    fmt:v=>`${v.toFixed(2)}×`,
+    note:'Low-margin industries tolerate higher P/S. Most meaningful for consumer/retail stocks.',
+    eval(v){if(v==null||v<=0)return'na';if(v<=1.5)return'ideal';if(v<=3.0)return'pass';if(v<=5.0)return'warn';return'avoid';}},
+  ev_eb:{name:'EV / EBITDA',sec:'Val',
+    pills:[{t:'Ideal ≤8×',c:'ideal'},{t:'Max ≤12×',c:'min'},{t:'Avoid >18×',c:'avoid'}],
+    fmt:v=>`${v.toFixed(1)}×`,
+    note:'Capital-intensive sectors (plantations, mining) typically trade at lower EV/EBITDA.',
+    eval(v){if(v==null||v<=0)return'na';if(v<=8)return'ideal';if(v<=12)return'pass';if(v<=18)return'warn';return'avoid';}},
+  // SAFETY
+  sf_pay:{name:'Safety: Payout <70% Net Profit',sec:'Safe',fmt:v=>`${v.toFixed(1)}%`,note:'Keeps dividend covered even if earnings fall 30%. BUMN statutory minimum is 30%.',eval(v){if(v==null)return'na';if(v<50)return'ideal';if(v<70)return'pass';if(v<85)return'warn';return'avoid';}},
+  sf_fcf:{name:'Safety: FCF Covers Dividend',sec:'Safe',fmt:v=>`${v.toFixed(2)}×`,note:'FCF coverage ratio. >1.5× means dividends are solidly cash-funded — not paid from debt.',eval(v){if(v==null)return'na';if(v>=2)return'ideal';if(v>=1.5)return'pass';if(v>=1)return'warn';return'avoid';}},
+  sf_int:{name:'Safety: Interest Coverage ≥3×',sec:'Safe',fmt:v=>`${v.toFixed(1)}×`,note:'EBIT must comfortably cover interest obligations before dividends can be prioritised.',eval(v){if(v==null)return'na';if(v>=5)return'ideal';if(v>=3)return'pass';if(v>=2)return'warn';return'avoid';}},
+  sf_de:{name:'Safety: D/E Within Norms',sec:'Safe',fmt:v=>`${v.toFixed(2)}×`,note:'Excessive leverage means future earnings may be consumed by debt service costs.',eval(v){if(v==null)return'na';if(v<=0.8)return'ideal';if(v<=1.5)return'pass';if(v<=2.5)return'warn';return'avoid';}},
+  sf_roe:{name:'Safety: ROE ≥10%',sec:'Safe',fmt:v=>`${v.toFixed(1)}%`,note:'Profitability floor. Companies below 10% ROE typically struggle to sustain dividends.',eval(v){if(v==null)return'na';if(v>=15)return'ideal';if(v>=10)return'pass';if(v>=8)return'warn';return'avoid';}},
+  sf_yld:{name:'Safety: Yield Not a Trap (≤12%)',sec:'Safe',fmt:v=>`${v.toFixed(2)}%`,note:'Yields >12% often signal market expects a dividend cut or company is in distress.',eval(v){if(v==null)return'na';if(v>=4&&v<=8)return'ideal';if(v>=2&&v<=12)return'pass';if(v>12)return'avoid';return'warn';}},
+  sf_eps:{name:'Safety: EPS Growth Positive',sec:'Safe',fmt:v=>`${v>=0?'+':''}${v.toFixed(1)}%`,note:'Positive earnings trend is essential to sustain and grow dividend payments over time.',eval(v){if(v==null)return'na';if(v>=10)return'ideal';if(v>=0)return'pass';if(v>=-5)return'warn';return'avoid';}},
+  sf_cap:{name:'Safety: Market Cap ≥ IDR 5T',sec:'Safe',fmt:v=>`IDR ${(v/1e12).toFixed(1)}T`,note:'Large caps have better liquidity, analyst coverage, and institutional governance monitoring.',eval(v){if(v==null)return'na';if(v>=50e12)return'ideal';if(v>=5e12)return'pass';if(v>=1e12)return'warn';return'avoid';}},
+};
+
+// ══════════════════════════════════════════════════════════════════════
+//  YAHOO FINANCE FETCH
+// ══════════════════════════════════════════════════════════════════════
+async function yf(path) {
+  const direct = YF + path;
+  // Try direct fetch first (no CORS issues in some environments)
+  try {
+    const r = await fetch(direct, {signal: AbortSignal.timeout(8000)});
+    if (r.ok) { const d = await r.json(); if(d?.quoteSummary?.result) return d; }
+  } catch(_) {}
+
+  // Try CORS proxies in sequence
+  for (const proxy of PROXIES) {
+    try {
+      const r = await fetch(proxy(direct), {signal: AbortSignal.timeout(12000)});
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d?.quoteSummary?.result) return d;
+    } catch(_) {}
+  }
+  throw new Error('All fetch attempts failed. Check connection and try again.');
+}
+
+async function fetchTicker(sym) {
+  const tick = sym.toUpperCase() + '.JK';
+  const mods = 'summaryDetail,defaultKeyStatistics,financialData,incomeStatementHistory,balanceSheetHistory,cashflowStatementHistory,dividendHistory,price,summaryProfile';
+  const data = await yf(`/v10/finance/quoteSummary/${tick}?modules=${mods}`);
+  const res = data?.quoteSummary?.result?.[0];
+  if (!res) throw new Error(`No data returned for "${sym}". Verify it is a valid IDX ticker (e.g. BBCA, TLKM).`);
+  return res;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  EXTRACT METRICS
+// ══════════════════════════════════════════════════════════════════════
+const rv = x => (x && typeof x === 'object' && 'raw' in x) ? x.raw : (x ?? null);
+
+function extract(res) {
+  const sd = res.summaryDetail        || {};
+  const ks = res.defaultKeyStatistics || {};
+  const fd = res.financialData        || {};
+  const pr = res.price                || {};
+  const sp = res.summaryProfile       || {};
+  const is_ = res.incomeStatementHistory?.incomeStatementHistory || [];
+  const bs_ = res.balanceSheetHistory?.balanceSheetStatements    || [];
+  const cf_ = res.cashflowStatementHistory?.cashflowStatements   || [];
+  const dh_ = res.dividendHistory?.dividends                     || [];
+
+  // Identity & price
+  const price  = rv(pr.regularMarketPrice) || rv(sd.previousClose);
+  const mcap   = rv(pr.marketCap);
+  const name   = pr.longName || pr.shortName || '';
+  const sector = [sp.sector, sp.industry].filter(Boolean).join(' · ');
+  const chgPct = rv(pr.regularMarketChangePercent) != null ? rv(pr.regularMarketChangePercent) * 100 : 0;
+
+  // Dividend
+  const divYield  = rv(sd.dividendYield) != null ? rv(sd.dividendYield) * 100 : null;
+  const payoutRaw = rv(ks.payoutRatio);
+  const payout    = payoutRaw != null ? payoutRaw * 100 : null;
+
+  // 5yr avg yield
+  const div5y = calc5yYield(dh_, price);
+
+  // Profitability
+  const roe = rv(fd.returnOnEquity) != null ? rv(fd.returnOnEquity) * 100 : null;
+  const roa = rv(fd.returnOnAssets) != null ? rv(fd.returnOnAssets) * 100 : null;
+  const npm = rv(fd.profitMargins)  != null ? rv(fd.profitMargins)  * 100 : null;
+  const gpm = rv(fd.grossMargins)   != null ? rv(fd.grossMargins)   * 100 : null;
+
+  // YoY growth from historical statements
+  const eps_g = yoyGrowth(is_, r => rv(r.basicEPS) || rv(r.dilutedEPS));
+  const rev_g = yoyGrowth(is_, r => rv(r.totalRevenue));
+
+  // Balance sheet
+  const de_fd = rv(fd.debtToEquity);
+  const de = de_fd != null ? de_fd / 100 : bsDE(bs_);
+  const curr = rv(fd.currentRatio) || bsCurr(bs_);
+
+  // Interest coverage from income stmt
+  const int_cov = icov(is_);
+
+  // Debt / EBITDA
+  const ebitda   = rv(fd.ebitda);
+  const totalDbt = bsTotalDebt(bs_);
+  const d_ebitda = (totalDbt != null && ebitda && ebitda > 0) ? totalDbt / ebitda : null;
+
+  // Cash flow
+  const ocf   = rv(cf_[0]?.totalCashFromOperatingActivities);
+  const capex = cf_[0] ? Math.abs(rv(cf_[0].capitalExpenditures) || 0) : null;
+  const fcf   = (ocf != null && capex != null) ? ocf - capex : null;
+  const ni    = rv(is_[0]?.netIncome);
+  const rev   = rv(is_[0]?.totalRevenue);
+  const divPd = cf_[0] ? Math.abs(rv(cf_[0].dividendsPaid) || 0) : null;
+
+  const fcf_y   = (fcf != null && mcap && mcap > 0) ? (fcf / mcap) * 100 : null;
+  const ocf_ni  = (ocf != null && ni && ni !== 0)   ? ocf / ni           : null;
+  const capex_r = (capex && rev && rev > 0)          ? (capex / rev) * 100 : null;
+  const fcf_cov = (fcf != null && divPd && divPd > 0) ? fcf / divPd      : null;
+
+  // Valuation
+  const pe    = rv(sd.trailingPE)                       || null;
+  const pb    = rv(sd.priceToBook) || rv(ks.priceToBook) || null;
+  const ps    = rv(ks.priceToSalesTrailing12Months)      || null;
+  const ev_eb = rv(ks.enterpriseToEbitda)                || null;
+
+  return {
+    price, mcap, name, sector, chgPct,
+    div_yield: divYield,
+    bi_spread: divYield != null ? divYield - BI_RATE : null,
+    payout,
+    div5y,
+    roe, roa, npm, gpm,
+    eps_g, rev_g,
+    de, curr, int_cov, d_ebitda,
+    fcf_y, ocf_ni, capex_r,
+    pe, pb, ps, ev_eb,
+    // safety mirrors
+    sf_pay: payout,
+    sf_fcf: fcf_cov,
+    sf_int: int_cov,
+    sf_de:  de,
+    sf_roe: roe,
+    sf_yld: divYield,
+    sf_eps: eps_g,
+    sf_cap: mcap,
+  };
+}
+
+function yoyGrowth(arr, fn) {
+  if (!arr || arr.length < 2) return null;
+  const v0 = fn(arr[0]), v1 = fn(arr[1]);
+  if (v0 == null || v1 == null || v1 === 0) return null;
+  return ((v0 - v1) / Math.abs(v1)) * 100;
+}
+
+function bsDE(bs) {
+  if (!bs?.length) return null;
+  const r = bs[0];
+  const debt = (rv(r.shortLongTermDebt) || 0) + (rv(r.longTermDebt) || 0) + (rv(r.shortTermBorrowings) || 0);
+  const eq   = rv(r.totalStockholderEquity);
+  return (eq && eq !== 0) ? debt / eq : null;
+}
+
+function bsCurr(bs) {
+  if (!bs?.length) return null;
+  const r = bs[0];
+  const ca = rv(r.totalCurrentAssets), cl = rv(r.totalCurrentLiabilities);
+  return (ca && cl && cl !== 0) ? ca / cl : null;
+}
+
+function bsTotalDebt(bs) {
+  if (!bs?.length) return null;
+  const r = bs[0];
+  return (rv(r.shortLongTermDebt) || 0) + (rv(r.longTermDebt) || 0) + (rv(r.shortTermBorrowings) || 0) || null;
+}
+
+function icov(is_) {
+  if (!is_?.length) return null;
+  const r  = is_[0];
+  const eb = rv(r.ebit) || rv(r.operatingIncome);
+  const ie = Math.abs(rv(r.interestExpense) || 0);
+  return (eb && ie && ie !== 0) ? eb / ie : null;
+}
+
+function calc5yYield(hist, price) {
+  if (!hist?.length || !price) return null;
+  const cutoff = Date.now() / 1000 - 5 * 365.25 * 86400;
+  const recent = hist.filter(d => (d.date || 0) >= cutoff);
+  if (!recent.length) return null;
+  const total = recent.reduce((s, d) => s + (rv(d.amount) || d.data || 0), 0);
+  return (total / 5 / price) * 100;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  SAFETY SCORE
+// ══════════════════════════════════════════════════════════════════════
+const SW = {sf_pay:2, sf_fcf:2, sf_yld:1.5, sf_eps:1.5, sf_de:1, sf_int:1, sf_cap:.5, sf_roe:.5};
+
+function safetyScore(m) {
+  let sc = 0, tot = 0;
+  for (const [k, w] of Object.entries(SW)) {
+    const v = m[k]; if (v == null) continue;
+    tot += w;
+    const s = T[k].eval(v);
+    if (s === 'ideal') sc += w;
+    else if (s === 'pass')  sc += w * .75;
+    else if (s === 'warn')  sc += w * .25;
+  }
+  return tot ? Math.round((sc / tot) * 10) : 0;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════════════════
+const BD = {
+  ideal:{lbl:'IDEAL',  bc:'b-ideal', cc:'ideal'},
+  pass: {lbl:'PASS',   bc:'b-pass',  cc:'pass'},
+  warn: {lbl:'CAUTION',bc:'b-warn',  cc:'warn'},
+  avoid:{lbl:'AVOID',  bc:'b-avoid', cc:'avoid'},
+  na:   {lbl:'N/A',    bc:'b-na',    cc:'na'},
+};
+const PC = {min:'p-min', ideal:'p-ideal', avoid:'p-avoid'};
+
+function card(k, m) {
+  const def = T[k];
+  const val = m[k];
+  const st  = def.eval(val);
+  const bg  = BD[st] || BD.na;
+  const disp = val != null ? def.fmt(val) : '—';
+  const pills = (def.pills || []).map(p =>
+    `<div class="pill ${PC[p.c]||'p-min'}"><span class="dot"></span>${p.t}</div>`
+  ).join('');
+  return `<div class="mc ${bg.cc}">
+    <div class="mc-top"><div class="mc-name">${def.name}</div><div class="badge ${bg.bc}">${bg.lbl}</div></div>
+    <div class="mc-val ${bg.cc}">${disp}</div>
+    <div class="pills">${pills}</div>
+    ${def.note ? `<div class="mc-note">${def.note}</div>` : ''}
+  </div>`;
+}
+
+function renderSec(gridId, secKey, m) {
+  const keys = Object.keys(T).filter(k => T[k].sec === secKey);
+  document.getElementById(gridId).innerHTML = keys.map(k => card(k, m)).join('');
+}
+
+function renderAll(ticker, m) {
+  // Hero
+  document.getElementById('rTick').textContent = ticker;
+  document.getElementById('rName').textContent = m.name || ticker;
+  document.getElementById('rSec').textContent  = m.sector || '';
+  document.getElementById('rPrice').textContent = m.price ? `IDR ${Math.round(m.price).toLocaleString('id-ID')}` : '—';
+
+  const chg = m.chgPct || 0;
+  const ce  = document.getElementById('rChg');
+  ce.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
+  ce.className   = 'hero-c ' + (chg > 0 ? 'pos' : chg < 0 ? 'neg' : 'neu');
+  document.getElementById('rMcap').textContent = m.mcap ? `Mkt Cap: IDR ${(m.mcap/1e12).toFixed(1)}T` : '';
+
+  // Score
+  const score = safetyScore(m);
+  document.getElementById('scN').textContent = score;
+  const ring = document.getElementById('scRing');
+  const nn   = ring.querySelector('.n');
+  const lbl  = document.getElementById('scLbl');
+  const sub  = document.getElementById('scSub');
+  const conf = score >= 9 ? ['var(--teal)',  'Exceptional Dividend Safety',  'Strong buy candidate for dividend portfolio.']
+             : score >= 7 ? ['var(--green)', 'Good Dividend Safety',          'Acceptable. Verify qualitative factors before entry.']
+             : score >= 5 ? ['var(--amber)', 'Moderate Dividend Risk',        'Proceed with caution. Limit position to ≤3% of portfolio.']
+             :               ['var(--red)',   'High Dividend Risk',            'Exclude from dividend portfolio — too many criteria failing.'];
+  ring.style.borderColor = nn.style.color = lbl.style.color = conf[0];
+  lbl.textContent = conf[1]; sub.textContent = conf[2];
+
+  // Counters
+  let ci=0, cp=0, cw=0, ca=0;
+  const main = ['Div','Prof','Bal','Cf','Val'];
+  for (const [k, def] of Object.entries(T)) {
+    if (!main.includes(def.sec)) continue;
+    const v = m[k]; if (v == null) continue;
+    const s = def.eval(v);
+    if (s==='ideal') ci++; else if(s==='pass') cp++; else if(s==='warn') cw++; else if(s==='avoid') ca++;
+  }
+  document.getElementById('cI').textContent = ci;
+  document.getElementById('cP').textContent = cp;
+  document.getElementById('cW').textContent = cw;
+  document.getElementById('cA').textContent = ca;
+
+  // Grids
+  renderSec('gDiv',  'Div',  m);
+  renderSec('gProf', 'Prof', m);
+  renderSec('gBal',  'Bal',  m);
+  renderSec('gCf',   'Cf',   m);
+  renderSec('gVal',  'Val',  m);
+  renderSec('gSafe', 'Safe', m);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  UI
+// ══════════════════════════════════════════════════════════════════════
+let hist = [];
+
+function run() {
+  const t = document.getElementById('inp').value.trim().toUpperCase().replace('.JK','');
+  if (!t) { document.getElementById('inp').focus(); return; }
+  doScreen(t);
+}
+
+async function doScreen(ticker) {
+  document.getElementById('emp').style.display  = 'none';
+  document.getElementById('ldr').classList.add('on');
+  document.getElementById('res').classList.remove('on');
+  document.getElementById('errBox').classList.remove('on');
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('lTick').textContent  = ticker;
+  document.getElementById('lMsg').textContent   = 'Fetching from Yahoo Finance…';
+
+  try {
+    const raw = await fetchTicker(ticker);
+    document.getElementById('lMsg').textContent = 'Calculating screening criteria…';
+    const m = extract(raw);
+    renderAll(ticker, m);
+    document.getElementById('ldr').classList.remove('on');
+    document.getElementById('res').classList.add('on');
+    showSec('Div');
+    addHist(ticker, m);
+  } catch(e) {
+    document.getElementById('ldr').classList.remove('on');
+    document.getElementById('errBox').classList.add('on');
+    document.getElementById('errT').textContent = `⚠  Could not screen "${ticker}"`;
+    document.getElementById('errB').textContent =
+      `${e.message}\n\nTips:\n• Verify the ticker is valid on IDX (e.g. BBCA, TLKM, UNVR)\n• Yahoo Finance may rate-limit requests — wait 30 sec and retry\n• Try opening browser devtools console for more details`;
+  }
+  document.getElementById('runBtn').disabled = false;
+}
+
+function qs(t) { document.getElementById('inp').value = t; doScreen(t); }
+
+function showSec(key) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('sec' + key)?.classList.add('on');
+  document.querySelectorAll('.tab').forEach(b => {
+    if (b.getAttribute('onclick') === `showSec('${key}')`) b.classList.add('on');
+  });
+}
+
+function addHist(ticker, m) {
+  const score = safetyScore(m);
+  hist = hist.filter(h => h.t !== ticker);
+  hist.unshift({t: ticker, score});
+  if (hist.length > 8) hist.pop();
+  const sec  = document.getElementById('histSec');
+  const list = document.getElementById('histList');
+  sec.style.display = 'block';
+  list.innerHTML = hist.map(h => {
+    const cls = h.score >= 7 ? 'hb-hi' : h.score >= 5 ? 'hb-md' : 'hb-lo';
+    return `<div class="hist-row" onclick="qs('${h.t}')">
+      <span class="hist-t">${h.t}</span>
+      <span class="hb ${cls}">${h.score}/10</span>
+    </div>`;
+  }).join('');
+}
+
+window.run = run;
+window.qs  = qs;
+window.showSec = showSec;
+</script>
+</body>
+</html>
